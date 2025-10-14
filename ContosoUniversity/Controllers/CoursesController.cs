@@ -1,17 +1,26 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
-using System.Net;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.IO;
-using System.Web;
 using ContosoUniversity.Data;
 using ContosoUniversity.Models;
+using ContosoUniversity.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ContosoUniversity.Controllers
 {
+    [Authorize]
     public class CoursesController : BaseController
     {
+        private readonly IBlobStorageService _blobStorageService;
+
+        public CoursesController(SchoolContext context, NotificationService notification, IBlobStorageService blobStorageService) 
+            : base(context, notification)
+        {
+            _blobStorageService = blobStorageService ?? throw new ArgumentNullException(nameof(blobStorageService));
+        }
         // GET: Courses
         public ActionResult Index()
         {
