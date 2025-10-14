@@ -20,6 +20,7 @@ builder.Services.AddDbContext<SchoolContext>(options =>
 
 // Add custom services
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<IBlobStorageService, BlobStorageService>();
 
 // Configure Microsoft Entra ID authentication
 // This is required to be instantiated before the OpenIdConnectOptions starts getting configured.
