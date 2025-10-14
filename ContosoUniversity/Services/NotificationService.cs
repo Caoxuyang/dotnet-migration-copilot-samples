@@ -1,42 +1,42 @@
 using System;
-using System.Messaging;
+using Azure.Messaging.ServiceBus;
+using Azure.Identity;
 using System.Configuration;
 using ContosoUniversity.Models;
 using Newtonsoft.Json;
+using System.Threading.Tasks;
 
 namespace ContosoUniversity.Services
 {
     public class NotificationService
     {
-        private readonly string _queuePath;
-        private readonly MessageQueue _queue;
+        private readonly string _queueName;
+        private readonly ServiceBusClient _serviceBusClient;
+        private readonly ServiceBusSender _sender;
 
         public NotificationService()
         {
-            // Get queue path from configuration or use default
-            _queuePath = ConfigurationManager.AppSettings["NotificationQueuePath"] ?? @".\Private$\ContosoUniversityNotifications";
+            // Get Service Bus configuration
+            var fullyQualifiedNamespace = ConfigurationManager.AppSettings["AzureServiceBus:FullyQualifiedNamespace"];
+            _queueName = ConfigurationManager.AppSettings["AzureServiceBus:QueueName"] ?? "contoso-university-notifications";
             
-            // Ensure the queue exists
-            if (!MessageQueue.Exists(_queuePath))
+            if (string.IsNullOrEmpty(fullyQualifiedNamespace))
             {
-                _queue = MessageQueue.Create(_queuePath);
-                _queue.SetPermissions("Everyone", MessageQueueAccessRights.FullControl);
+                throw new InvalidOperationException("AzureServiceBus:FullyQualifiedNamespace configuration is required");
             }
-            else
-            {
-                _queue = new MessageQueue(_queuePath);
-            }
-            
-            // Configure queue formatter
-            _queue.Formatter = new XmlMessageFormatter(new Type[] { typeof(string) });
+
+            // Initialize Service Bus client with Managed Identity
+            var credential = new DefaultAzureCredential();
+            _serviceBusClient = new ServiceBusClient(fullyQualifiedNamespace, credential);
+            _sender = _serviceBusClient.CreateSender(_queueName);
         }
 
-        public void SendNotification(string entityType, string entityId, EntityOperation operation, string userName = null)
+        public async Task SendNotificationAsync(string entityType, string entityId, EntityOperation operation, string userName = null)
         {
-            SendNotification(entityType, entityId, null, operation, userName);
+            await SendNotificationAsync(entityType, entityId, null, operation, userName);
         }
 
-        public void SendNotification(string entityType, string entityId, string entityDisplayName, EntityOperation operation, string userName = null)
+        public async Task SendNotificationAsync(string entityType, string entityId, string entityDisplayName, EntityOperation operation, string userName = null)
         {
             try
             {
@@ -52,13 +52,13 @@ namespace ContosoUniversity.Services
                 };
 
                 var jsonMessage = JsonConvert.SerializeObject(notification);
-                var message = new Message(jsonMessage)
+                var serviceBusMessage = new ServiceBusMessage(jsonMessage)
                 {
-                    Label = $"{entityType} {operation}",
-                    Priority = MessagePriority.Normal
+                    Subject = $"{entityType} {operation}",
+                    MessageId = Guid.NewGuid().ToString()
                 };
 
-                _queue.Send(message);
+                await _sender.SendMessageAsync(serviceBusMessage);
             }
             catch (Exception ex)
             {
@@ -67,17 +67,36 @@ namespace ContosoUniversity.Services
             }
         }
 
-        public Notification ReceiveNotification()
+        // Backward compatibility - synchronous wrappers for existing code
+        public void SendNotification(string entityType, string entityId, EntityOperation operation, string userName = null)
+        {
+            SendNotificationAsync(entityType, entityId, operation, userName).GetAwaiter().GetResult();
+        }
+
+        public void SendNotification(string entityType, string entityId, string entityDisplayName, EntityOperation operation, string userName = null)
+        {
+            SendNotificationAsync(entityType, entityId, entityDisplayName, operation, userName).GetAwaiter().GetResult();
+        }
+
+        public async Task<Notification> ReceiveNotificationAsync()
         {
             try
             {
-                var message = _queue.Receive(TimeSpan.FromSeconds(1));
-                var jsonContent = message.Body.ToString();
-                return JsonConvert.DeserializeObject<Notification>(jsonContent);
+                var receiver = _serviceBusClient.CreateReceiver(_queueName);
+                var receivedMessage = await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(1));
+                
+                if (receivedMessage != null)
+                {
+                    var jsonContent = receivedMessage.Body.ToString();
+                    await receiver.CompleteMessageAsync(receivedMessage);
+                    return JsonConvert.DeserializeObject<Notification>(jsonContent);
+                }
+                
+                return null;
             }
-            catch (MessageQueueException ex) when (ex.MessageQueueErrorCode == MessageQueueErrorCode.IOTimeout)
+            catch (ServiceBusException ex) when (ex.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
             {
-                // No messages available
+                // Queue doesn't exist yet
                 return null;
             }
             catch (Exception ex)
@@ -85,6 +104,12 @@ namespace ContosoUniversity.Services
                 System.Diagnostics.Debug.WriteLine($"Failed to receive notification: {ex.Message}");
                 return null;
             }
+        }
+
+        // Backward compatibility - synchronous wrapper for existing code
+        public Notification ReceiveNotification()
+        {
+            return ReceiveNotificationAsync().GetAwaiter().GetResult();
         }
 
         public void MarkAsRead(int notificationId)
@@ -114,7 +139,8 @@ namespace ContosoUniversity.Services
 
         public void Dispose()
         {
-            _queue?.Dispose();
+            _sender?.DisposeAsync().GetAwaiter().GetResult();
+            _serviceBusClient?.DisposeAsync().GetAwaiter().GetResult();
         }
     }
 }
