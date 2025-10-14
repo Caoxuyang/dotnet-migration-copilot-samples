@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using ContosoUniversity.Data;
 using ContosoUniversity.Models.SchoolViewModels;
 using ContosoUniversity.Services;
 
 namespace ContosoUniversity.Controllers
 {
+    [Authorize]
     public class HomeController : BaseController
     {
         public HomeController(SchoolContext context, NotificationService notification) 

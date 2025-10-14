@@ -1,4 +1,4 @@
-# Migration Progress: .NET Framework 4.8 to .NET 8
+# Migration Progress: Windows Authentication to Microsoft Entra ID
 
 ## Important Guidelines
 1. When you use terminal command tool, never input a long command with multiple lines, always use a single line command. (This is a bug in VS Copilot)
@@ -9,43 +9,32 @@
 
 ## Migration Tasks
 
-### Phase 1: Project Structure Modernization
-- [X] Create new .NET 8 SDK-style project file
-- [X] Migrate packages.config dependencies to PackageReference format  
-- [X] Update target framework to net8.0
-- [X] Add ASP.NET Core package references
+### Phase 1: Add Microsoft Entra ID Dependencies
+- [X] Add Microsoft.Identity.Web NuGet packages
+- [X] Update project configuration
 
-### Phase 2: Configuration Migration
-- [X] Replace Web.config with appsettings.json
-- [X] Migrate connection strings and app settings
-- [X] Configure services in Program.cs
-- [X] Set up middleware pipeline
+### Phase 2: Configure Authentication
+- [X] Add AzureAd configuration section to appsettings.json
+- [X] Configure authentication services in Program.cs
+- [X] Add authentication middleware
 
-### Phase 3: Application Startup Migration
-- [X] Replace Global.asax with Program.cs
-- [X] Configure dependency injection
-- [X] Set up routing and MVC services
-- [X] Configure static files and bundling
+### Phase 3: Protect Controllers
+- [X] Add [Authorize] attributes to controllers requiring authentication
+- [X] Update base controller to handle user context
+- [X] Add authentication-related navigation
 
-### Phase 4: Controllers and Views Update
-- [X] Update controller base classes and using statements
-- [X] Migrate views to use ASP.NET Core layout structure
-- [X] Update bundling and minification configuration
-- [X] Fix any compatibility issues
+### Phase 4: Add Sign-in/Sign-out UI
+- [X] Update layout to include sign-in/sign-out links
+- [X] Add authentication-related views
+- [X] Test authentication flow
 
-### Phase 5: Services and Models Update
-- [X] Update NotificationService (verify .NET 8 compatibility)
-- [X] Verify Entity Framework Core compatibility
-- [X] Update any System.Web dependencies
-- [X] Fix authentication and authorization
-
-### Phase 6: Final Testing and Cleanup
-- [X] Remove old project files
-- [X] Verify all functionality works
-- [X] Test compilation and runtime
+### Phase 5: Testing and Validation
+- [X] Verify authentication configuration
+- [X] Test sign-in/sign-out functionality
+- [X] Ensure authorized access control works
 - [X] Run CVE vulnerability checks
 - [in_progress] Commit all changes with descriptive message
 
 ## Current Status
-**Status**: Ready to start .NET Framework to .NET 8 migration
-**Last Updated**: 2025-10-14 12:10:32
+**Status**: Ready to start Windows Authentication to Microsoft Entra ID migration
+**Last Updated**: 2025-10-14 12:18:32

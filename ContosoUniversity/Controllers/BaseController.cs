@@ -1,11 +1,14 @@
 using System;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using ContosoUniversity.Services;
 using ContosoUniversity.Models;
 using ContosoUniversity.Data;
+using System.Security.Claims;
 
 namespace ContosoUniversity.Controllers
 {
+    [Authorize]
     public abstract class BaseController : Controller
     {
         protected readonly SchoolContext db;
@@ -17,6 +20,20 @@ namespace ContosoUniversity.Controllers
             notificationService = notification ?? throw new ArgumentNullException(nameof(notification));
         }
 
+        protected string GetCurrentUserName()
+        {
+            // Get user name from Microsoft Entra ID claims
+            return User?.Identity?.Name ?? User?.FindFirst(ClaimTypes.Name)?.Value ?? "System";
+        }
+
+        protected string GetCurrentUserId()
+        {
+            // Get user ID from Microsoft Entra ID claims
+            return User?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? 
+                   User?.FindFirst("http://schemas.microsoft.com/identity/claims/objectidentifier")?.Value ??
+                   "unknown";
+        }
+
         protected void SendEntityNotification(string entityType, string entityId, EntityOperation operation)
         {
             SendEntityNotification(entityType, entityId, null, operation);
@@ -26,7 +43,7 @@ namespace ContosoUniversity.Controllers
         {
             try
             {
-                var userName = "System"; // No authentication, use System as default user
+                var userName = GetCurrentUserName();
                 notificationService.SendNotification(entityType, entityId, entityDisplayName, operation, userName);
             }
             catch (Exception ex)
