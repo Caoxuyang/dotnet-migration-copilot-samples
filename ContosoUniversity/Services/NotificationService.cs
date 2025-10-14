@@ -1,7 +1,7 @@
 using System;
 using Azure.Messaging.ServiceBus;
 using Azure.Identity;
-using System.Configuration;
+using Microsoft.Extensions.Configuration;
 using ContosoUniversity.Models;
 using Newtonsoft.Json;
 using System.Threading.Tasks;
@@ -14,11 +14,11 @@ namespace ContosoUniversity.Services
         private readonly ServiceBusClient _serviceBusClient;
         private readonly ServiceBusSender _sender;
 
-        public NotificationService()
+        public NotificationService(IConfiguration configuration)
         {
-            // Get Service Bus configuration
-            var fullyQualifiedNamespace = ConfigurationManager.AppSettings["AzureServiceBus:FullyQualifiedNamespace"];
-            _queueName = ConfigurationManager.AppSettings["AzureServiceBus:QueueName"] ?? "contoso-university-notifications";
+            // Get Service Bus configuration from .NET Core configuration
+            var fullyQualifiedNamespace = configuration["AzureServiceBus:FullyQualifiedNamespace"];
+            _queueName = configuration["AzureServiceBus:QueueName"] ?? "contoso-university-notifications";
             
             if (string.IsNullOrEmpty(fullyQualifiedNamespace))
             {
