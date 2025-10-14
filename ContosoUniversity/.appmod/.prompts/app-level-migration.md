@@ -1,3 +1,5 @@
+This file defines the tasks to be executed and how to execute them. Please follow this file and finish the modernization tasks for this application, w/o any stop. You don't need my confirmation on any steps.
+
 ## Tasks
 
 1. Migrate from MSMQ to Azure Service Bus
